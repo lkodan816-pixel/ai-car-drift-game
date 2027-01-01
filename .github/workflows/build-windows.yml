@@ -1,0 +1,63 @@
+name: Build & Release Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Install Electron packager
+        run: npm install --no-save electron@33.2.0 electron-builder@25.1.8
+
+      - name: Package portable Windows EXE
+        run: npx electron-builder --win portable --config electron-builder.json
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Alpine-M3-Drift-Plow-v0.1-beta-Windows-EXE
+          path: release/Alpine-M3-Drift-Plow-v0.1-beta.exe
+
+      - name: Publish GitHub Release (v0.1 Beta)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1-beta
+          name: Alpine M3 Drift & Plow v0.1 Beta
+          prerelease: true
+          make_latest: "true"
+          body: |
+            ## Alpine M3 Drift & Plow — v0.1 Beta (Windows)
+            Download **Alpine-M3-Drift-Plow-v0.1-beta.exe** below and double-click to play!
+
+            ### Controls
+            - **WASD / Arrow Keys**: Drive & steer
+            - **Space**: Handbrake drift
+            - **Shift**: Twin-turbo boost
+            - **B**: Open Garage Shop (upgrades & BMW Individual paint)
+            - **C**: Switch camera (Isometric / Chase)
+            - **R**: Reset car position
+            - **M**: Mute / unmute audio
+            - **Esc / P**: Pause
+          files: release/Alpine-M3-Drift-Plow-v0.1-beta.exe

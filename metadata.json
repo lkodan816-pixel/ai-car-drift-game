@@ -1,0 +1,6 @@
+{
+  "name": "Alpine M3 Drift & Plow",
+  "description": "A 3D isometric snow-plowing and drifting game starring a BMW M3 Competition in a cozy alpine mountain town.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
