@@ -13,32 +13,69 @@ permissions:
 jobs:
   release-windows:
     runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install dependencies
-        run: npm install
+      - name: Install web dependencies
+        run: bun install
 
       - name: Build web app
-        run: npm run build
+        run: bun run build
 
-      - name: Install Electron packager
-        run: npm install --no-save electron@33.2.0 electron-builder@25.1.8
+      - name: Prepare isolated Electron packaging folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop-build | Out-Null
+          Copy-Item -Recurse -Force dist desktop-build/dist
+          Copy-Item -Recurse -Force electron desktop-build/electron
+          @'
+          {
+            "name": "alpine-m3-drift-plow",
+            "productName": "Alpine M3 Drift & Plow",
+            "version": "0.1.0-beta.1",
+            "description": "3D isometric BMW M3 Competition snow-plowing and drifting game",
+            "author": "Alpine M3 Dev",
+            "main": "electron/main.cjs",
+            "build": {
+              "appId": "com.alpinem3.driftplow",
+              "productName": "Alpine M3 Drift & Plow",
+              "npmRebuild": false,
+              "asar": true,
+              "directories": { "output": "release" },
+              "files": ["dist/**/*", "electron/**/*", "package.json"],
+              "win": {
+                "target": [{ "target": "portable", "arch": ["x64"] }],
+                "signAndEditExecutable": false,
+                "artifactName": "Alpine-M3-Drift-Plow-v0.1-beta.exe"
+              }
+            }
+          }
+          '@ | Set-Content -Path desktop-build/package.json -Encoding utf8
+
+      - name: Install Electron & electron-builder in isolated folder
+        working-directory: desktop-build
+        run: npm install --save-dev --legacy-peer-deps electron@33.2.0 electron-builder@25.1.8
 
       - name: Package portable Windows EXE
-        run: npx electron-builder --win portable --config electron-builder.json
+        working-directory: desktop-build
+        run: npx electron-builder --win portable --x64 --publish never
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: Alpine-M3-Drift-Plow-v0.1-beta-Windows-EXE
-          path: release/Alpine-M3-Drift-Plow-v0.1-beta.exe
+          path: desktop-build/release/Alpine-M3-Drift-Plow-v0.1-beta.exe
 
       - name: Publish GitHub Release (v0.1 Beta)
         uses: softprops/action-gh-release@v2
@@ -46,7 +83,8 @@ jobs:
           tag_name: v0.1-beta
           name: Alpine M3 Drift & Plow v0.1 Beta
           prerelease: true
-          make_latest: "true"
+          make_latest: "false"
+          token: ${{ secrets.GITHUB_TOKEN }}
           body: |
             ## Alpine M3 Drift & Plow — v0.1 Beta (Windows)
             Download **Alpine-M3-Drift-Plow-v0.1-beta.exe** below and double-click to play!
@@ -60,4 +98,4 @@ jobs:
             - **R**: Reset car position
             - **M**: Mute / unmute audio
             - **Esc / P**: Pause
-          files: release/Alpine-M3-Drift-Plow-v0.1-beta.exe
+          files: desktop-build/release/Alpine-M3-Drift-Plow-v0.1-beta.exe

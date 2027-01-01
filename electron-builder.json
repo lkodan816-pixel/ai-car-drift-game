@@ -1,6 +1,8 @@
 {
   "appId": "com.alpinem3.driftplow",
   "productName": "Alpine M3 Drift & Plow",
+  "npmRebuild": false,
+  "asar": true,
   "directories": {
     "output": "release"
   },
@@ -11,7 +13,9 @@
   ],
   "extraMetadata": {
     "main": "electron/main.cjs",
-    "version": "0.1.0-beta.1"
+    "version": "0.1.0-beta.1",
+    "author": "Alpine M3 Dev",
+    "description": "3D isometric BMW M3 Competition snow-plowing and drifting game"
   },
   "win": {
     "target": [
@@ -20,6 +24,7 @@
         "arch": ["x64"]
       }
     ],
+    "signAndEditExecutable": false,
     "artifactName": "Alpine-M3-Drift-Plow-v0.1-beta.exe"
   }
 }
